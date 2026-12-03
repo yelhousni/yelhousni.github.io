@@ -1,4 +1,71 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Posts | يوسف</title><link>https://yelhousni.com/post/</link><atom:link href="https://yelhousni.com/post/index.xml" rel="self" type="application/rss+xml"/><description>Posts</description><generator>Source Themes Academic (https://sourcethemes.com/academic/)</generator><language>en-us</language><lastBuildDate>Mon, 20 Jul 2026 00:00:00 +0000</lastBuildDate><item><title>A latent bug in optimized Fp2 square-root algorithms</title><link>https://yelhousni.com/post/fp2bug/</link><pubDate>Mon, 20 Jul 2026 00:00:00 +0000</pubDate><guid>https://yelhousni.com/post/fp2bug/</guid><description>&lt;h2 id="tldr"&gt;TL;DR&lt;/h2&gt;
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Posts | يوسف</title><link>https://yelhousni.com/post/</link><atom:link href="https://yelhousni.com/post/index.xml" rel="self" type="application/rss+xml"/><description>Posts</description><generator>Source Themes Academic (https://sourcethemes.com/academic/)</generator><language>en-us</language><lastBuildDate>Thu, 03 Dec 2026 00:00:00 +0000</lastBuildDate><item><title>192-bit curves: BLS24-509 and a secp384k1</title><link>https://yelhousni.com/post/secp384k1/</link><pubDate>Thu, 03 Dec 2026 00:00:00 +0000</pubDate><guid>https://yelhousni.com/post/secp384k1/</guid><description>&lt;p&gt;The NSA&amp;rsquo;s &lt;a href="https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF"&gt;CNSA 2.0 advisory&lt;/a&gt; recommends moving to lattice-based cryptography (ML-KEM, ML-DSA). In the meantime, it recommends moving elliptic-curve cryptography to the 192-bit security level, i.e. from P-256 to P-384.&lt;/p&gt;
+&lt;p&gt;That interim step is easy for protocols built on NIST curves. However, many protocols use curves that never went through the NIST/NSA process, notably the pairing-friendly curve &lt;strong&gt;BLS12-381&lt;/strong&gt; and the Bitcoin/Ethereum curve &lt;strong&gt;secp256k1&lt;/strong&gt;. Neither has an obvious 192-bit replacement.&lt;/p&gt;
+&lt;p&gt;A caveat applies throughout this post: 192-bit curves add margin against &lt;em&gt;classical&lt;/em&gt; attacks only. Against a quantum computer, a 384-bit curve is only a constant factor harder to break than a 256-bit one. The end goal is still post-quantum cryptography.&lt;/p&gt;
+&lt;h2 id="bls12-381--bls24-509"&gt;BLS12-381 → BLS24-509&lt;/h2&gt;
+&lt;p&gt;Aranha, Fotiadis and Guillevic (&lt;a href="https://eprint.iacr.org/2024/1223"&gt;ePrint 2024/1223&lt;/a&gt;, CiC 2024) studied pairing-friendly curves with embedding degrees 12 to 28 at the 192-bit level against the special tower number field sieve (TNFS) attack. Their benchmarks cover the pairing, hashing, subgroup membership testing and scalar multiplication in $\mathbb{G}_1$, $\mathbb{G}_2$ and $\mathbb{G}_T$. Their recommendation is &lt;strong&gt;BLS24-509&lt;/strong&gt;, which was the fastest of all the candidates on every operation they measured:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Curve&lt;/th&gt;
+&lt;th&gt;Pairing (Mcycles)&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;BLS24-509&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;&lt;strong&gt;15.1&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;SG18-638&lt;/td&gt;
+&lt;td&gt;20.8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;KSS18-638&lt;/td&gt;
+&lt;td&gt;25.0&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;AFG16-766&lt;/td&gt;
+&lt;td&gt;32.6&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;BLS12-1150&lt;/td&gt;
+&lt;td&gt;57.8&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Scaling BLS12 up to 192 bits needs a 1150-bit base field, so it is not a viable option.&lt;/p&gt;
+&lt;p&gt;For SNARKs, use the seed $u = 2^{51}+2^{44}+2^{41}-2^{37}+1$. It gives a 509-bit $p$ and a 409-bit $r$, with $2^{39} \mid r-1$ and $2^{37} \mid p-1$, so the curve supports large FFT domains. The older seed from Costello–Lauter–Naehrig only has $2^{13} \mid r-1$. Element sizes are 64 bytes for $\mathbb{G}_1$ and 256 bytes for $\mathbb{G}_2$.&lt;/p&gt;
+&lt;h2 id="secp256k1--"&gt;secp256k1 → ?&lt;/h2&gt;
+&lt;p&gt;There is no standard alternative here. SEC 2 stops at secp256k1 for its Koblitz-type curves, and P-384 loses everything that makes secp256k1 attractive:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;the GLV endomorphism (or the newer $\tau$-adic method with $\tau = 1-\omega$, &lt;a href="https://eprint.iacr.org/2024/1906"&gt;2024/1906&lt;/a&gt; and &lt;a href="https://eprint.iacr.org/2026/2667"&gt;2026/2667&lt;/a&gt;);&lt;/li&gt;
+&lt;li&gt;a fast pseudo-Mersenne prime;&lt;/li&gt;
+&lt;li&gt;the secp/secq cycle used by Bulletproofs and curve trees.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;So here is one. To make the generation reproducible, I fixed the rules before running the search:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;$p = 2^{384} - c$ with the smallest $c$ such that $p$ is prime and $p \equiv 7 \bmod 12$. Here $p \equiv 1 \bmod 3$ gives the endomorphism, and $p \equiv 3 \bmod 4$ gives cheap square roots.&lt;/li&gt;
+&lt;li&gt;The smallest $b$ such that $E: y^2 = x^3 + b$ has prime order $n$ and its quadratic twist has order $3 \cdot$prime. For a prime-order $j=0$ curve, the twist always has a point of order 3, so this is the best achievable. The usual MOV and anomalous checks must also pass.&lt;/li&gt;
+&lt;li&gt;$G$ is the point with the smallest $x$-coordinate, taking the even $y$.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;The result is &lt;strong&gt;secp384k1&lt;/strong&gt;:&lt;/p&gt;
+&lt;pre tabindex="0"&gt;&lt;code&gt;p = 2^384 - 3474933
+= 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcafa0b
+E : y^2 = x^3 + 11
+n = 0xffffffffffffffffffffffffffffffffffffffffffffffff543c2d2ad7e2c5dbde01406eb73896c9be6b508b0374d0d1
+Gx = 0x2
+Gy = 0xf2fa6b58112a14f05edaaa583ed4be80bec4d2f5545f76de0f6b0e30fdf018d66c46da173c765f53b5165086ef170ad6
+beta = 0x42345ce2f70902824bab8887bf21a7b56f2b89a3a7db994f769a8fbaea75977c9fcadac3ff86c484ead9d8027a35a0a9
+lam = 0xa745e34131e1548dc2c3914390f447cb1d1f901587fdb91df95045018fe3193074f796f78e1563e183351a5edff16839
+&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;Here $\phi(x,y) = (\beta x, y)$ acts as $[\lambda]$ on $E$. The cofactor is 1, the twist order is $3 \times$ a 383-bit prime, and the GLV sub-scalars are at most 193 bits. Taking into account the order-6 automorphism, Pollard rho costs about $2^{191.0}$, the same one-bit shortfall that secp256k1 has at 128 bits.&lt;/p&gt;
+&lt;p&gt;The cycle comes for free: on &lt;strong&gt;secq384k1&lt;/strong&gt;, $y^2 = x^3 + 10$ over $\mathbb{F}_n$, the group order is exactly $p$.&lt;/p&gt;
+&lt;p&gt;Some caveats:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The twist of secq384k1 has order $3 \times (88\text{-bit prime}) \times (296\text{-bit prime})$, which is only about 148-bit twist security. Always validate points on it.&lt;/li&gt;
+&lt;li&gt;$v_2(n-1) = 4$, so this cycle is not suited to FFT-based recursion.&lt;/li&gt;
+&lt;li&gt;Hash-to-curve via SwiftEC works directly; the RFC 9380 isogeny map is left to do.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;All parameters were checked in both Sage and PARI/GP.&lt;/p&gt;</description></item><item><title>A latent bug in optimized Fp2 square-root algorithms</title><link>https://yelhousni.com/post/fp2bug/</link><pubDate>Mon, 20 Jul 2026 00:00:00 +0000</pubDate><guid>https://yelhousni.com/post/fp2bug/</guid><description>&lt;h2 id="tldr"&gt;TL;DR&lt;/h2&gt;
 &lt;p&gt;Three widely-deployed $F_{p^2}$ square-root algorithms — the Adj–Rodríguez &amp;ldquo;complex method&amp;rdquo; (ePrint 2012/685, §V-A / Algorithm 8), Scott&amp;rsquo;s &lt;em&gt;Tricks of the Trade&lt;/em&gt; §6.3 (ePrint 2020/1497), and the SQIsign-optimized variant of Aardal et al. (ePrint 2024/1563, Algorithm 3) — silently return $(0, 0)$ on inputs of shape $(a, 0)$ where $a \in F_p$ is a quadratic non-residue. The input is, in fact, &lt;em&gt;always&lt;/em&gt; a square in $F_{p^2}$ for any nonzero $a \in F_p$ (Euler&amp;rsquo;s criterion: $a^{(q^2 - 1)/2} = (a^{q-1})^{(q+1)/2} = 1$), and the correct root is $(0, \sqrt{a/\beta})$ where $\beta = u^2$ is the QNR defining $F_{p^2}$. The algorithms just don&amp;rsquo;t find it.&lt;/p&gt;
 &lt;p&gt;The omission is at the &lt;em&gt;paper&lt;/em&gt; level, not in any particular library: the proofs in §V-A of Adj–Rodríguez carry an unstated precondition $b \neq 0$. Scott&amp;rsquo;s exposition inherits it. Aardal et al.&amp;rsquo;s further optimization fuses away the explicit $\alpha = -1$ branch from a &lt;em&gt;different&lt;/em&gt;, correct algorithm in the same Adj–Rodríguez paper (Algorithm 9), losing the protection.&lt;/p&gt;
 &lt;p&gt;Any library implementing any of the three algorithms verbatim inherits the bug.&lt;/p&gt;
